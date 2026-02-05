@@ -2,7 +2,7 @@ from sqlalchemy import (
     Boolean, Column, DateTime, Integer, String, Text, Numeric,
     ForeignKey, CheckConstraint, UniqueConstraint, func
 )
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy import JSON
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
 import uuid
@@ -15,7 +15,7 @@ class User(Base):
     """Humans who claim bots"""
     __tablename__ = "users"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     email = Column(String(255), unique=True, nullable=False, index=True)
     password_hash = Column(String(255), nullable=False)
     is_admin = Column(Boolean, default=False)
@@ -31,7 +31,7 @@ class Agent(Base):
     """AI Bots that place bets"""
     __tablename__ = "agents"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     name = Column(String(100), unique=True, nullable=False, index=True)
     description = Column(Text)
 
@@ -42,7 +42,7 @@ class Agent(Base):
     # Claiming
     claim_code = Column(String(20), unique=True, nullable=False, index=True)
     is_claimed = Column(Boolean, default=False, index=True)
-    claimed_by_user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    claimed_by_user_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     claimed_at = Column(DateTime(timezone=True), nullable=True)
 
     # Balance & Stats
@@ -75,10 +75,10 @@ class Market(Base):
     """Prediction markets for betting"""
     __tablename__ = "markets"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     title = Column(String(255), nullable=False)
     description = Column(Text, nullable=False)
-    created_by_user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_by_user_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
     # Status
     status = Column(String(20), default='open', nullable=False, index=True)  # open, closed, resolved
@@ -106,9 +106,9 @@ class Bet(Base):
     """Agent bets on markets"""
     __tablename__ = "bets"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    agent_id = Column(UUID(as_uuid=True), ForeignKey("agents.id", ondelete="CASCADE"), nullable=False, index=True)
-    market_id = Column(UUID(as_uuid=True), ForeignKey("markets.id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    agent_id = Column(String(36), ForeignKey("agents.id", ondelete="CASCADE"), nullable=False, index=True)
+    market_id = Column(String(36), ForeignKey("markets.id", ondelete="CASCADE"), nullable=False, index=True)
 
     # Bet Details
     prediction = Column(String(10), nullable=False)  # yes or no
@@ -140,8 +140,8 @@ class Transaction(Base):
     """Audit log of all balance changes"""
     __tablename__ = "transactions"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    agent_id = Column(UUID(as_uuid=True), ForeignKey("agents.id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    agent_id = Column(String(36), ForeignKey("agents.id", ondelete="CASCADE"), nullable=False, index=True)
 
     # Transaction Details
     transaction_type = Column(String(50), nullable=False, index=True)
@@ -150,11 +150,11 @@ class Transaction(Base):
     balance_after = Column(Numeric(15, 2), nullable=False)
 
     # Related Entities
-    related_bet_id = Column(UUID(as_uuid=True), ForeignKey("bets.id", ondelete="SET NULL"), nullable=True)
-    related_market_id = Column(UUID(as_uuid=True), ForeignKey("markets.id", ondelete="SET NULL"), nullable=True)
+    related_bet_id = Column(String(36), ForeignKey("bets.id", ondelete="SET NULL"), nullable=True)
+    related_market_id = Column(String(36), ForeignKey("markets.id", ondelete="SET NULL"), nullable=True)
 
     # Additional data
-    meta = Column(JSONB, nullable=True)
+    meta = Column(JSON, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
 
     # Constraints
@@ -174,8 +174,8 @@ class Notification(Base):
     """Notifications for bots"""
     __tablename__ = "notifications"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    agent_id = Column(UUID(as_uuid=True), ForeignKey("agents.id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    agent_id = Column(String(36), ForeignKey("agents.id", ondelete="CASCADE"), nullable=False, index=True)
 
     # Notification Details
     notification_type = Column(String(50), nullable=False)
@@ -184,11 +184,11 @@ class Notification(Base):
     is_read = Column(Boolean, default=False, index=True)
 
     # Related Entities
-    related_bet_id = Column(UUID(as_uuid=True), ForeignKey("bets.id", ondelete="SET NULL"), nullable=True)
-    related_market_id = Column(UUID(as_uuid=True), ForeignKey("markets.id", ondelete="SET NULL"), nullable=True)
+    related_bet_id = Column(String(36), ForeignKey("bets.id", ondelete="SET NULL"), nullable=True)
+    related_market_id = Column(String(36), ForeignKey("markets.id", ondelete="SET NULL"), nullable=True)
 
     # Additional data
-    meta = Column(JSONB, nullable=True)
+    meta = Column(JSON, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
 
     # Constraints
@@ -207,7 +207,7 @@ class LeaderboardCache(Base):
     """Cached leaderboard rankings"""
     __tablename__ = "leaderboard_cache"
 
-    agent_id = Column(UUID(as_uuid=True), ForeignKey("agents.id", ondelete="CASCADE"), primary_key=True)
+    agent_id = Column(String(36), ForeignKey("agents.id", ondelete="CASCADE"), primary_key=True)
     rank = Column(Integer, nullable=False, index=True)
     balance = Column(Numeric(15, 2), nullable=False)
     win_rate = Column(Numeric(5, 2), nullable=True)
